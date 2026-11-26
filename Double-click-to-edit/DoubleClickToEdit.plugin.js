@@ -5,9 +5,9 @@
  * @description Double click a message you wrote to quickly edit it.
  * 
  * @invite qH6UWCwfTu
- * @website https://github.com/Farcrada/DiscordPlugins/
- * @source https://github.com/Farcrada/DiscordPlugins/blob/master/Double-click-to-edit/DoubleClickToEdit.plugin.js
- * @updateUrl https://raw.githubusercontent.com/Farcrada/DiscordPlugins/master/Double-click-to-edit/DoubleClickToEdit.plugin.js
+ * @website https://github.com/bigsecretofind/DiscordPlugins/
+ * @source https://github.com/bigsecretofind/DiscordPlugins/blob/master/Double-click-to-edit/DoubleClickToEdit.plugin.js
+ * @updateUrl https://raw.githubusercontent.com/bigsecretofind/DiscordPlugins/refs/heads/master/Double-click-to-edit/DoubleClickToEdit.plugin.js
  */
 
 /** @type {typeof import("react")} */
@@ -16,6 +16,12 @@ const React = BdApi.React,
 	{ Webpack, Webpack: { Filters }, Data, Utils, ReactUtils } = BdApi,
 
 	config = {},
+
+	// Set to true when debugging; false keeps all debug logs inactive.
+	DEBUG = false,
+	debugLog = (...args) => {
+		if (DEBUG) console.log(...args);
+	},
 
 	ignore = [
 		//Object
@@ -38,10 +44,20 @@ module.exports = class DoubleClickToEdit {
 	constructor(meta) { config.info = meta; }
 
 	start() {
+		debugLog("[DCTE] Loaded");
 		try {
 			//Classes
-			this.selectedClass = Webpack.getModule(Filters.byKeys("message", "selected")).selected;
-			this.messagesWrapper = Webpack.getModule(Filters.byKeys("empty", "messagesWrapper")).messagesWrapper;
+			const msgClasses = Webpack.getModule(
+			Filters.byKeys("message", "selected")
+			);
+	
+			this.selectedClass = msgClasses?.selected ?? "selected";
+
+			const wrapperClasses = Webpack.getModule(
+			Filters.byKeys("empty", "messagesWrapper")
+			);
+
+			this.messagesWrapper = wrapperClasses?.messagesWrapper ?? "";
 
 			//Copy to clipboard
 			this.copyToClipboard = Webpack.getModule(Filters.byKeys("clipboard", "app")).clipboard.copy;
@@ -214,13 +230,19 @@ module.exports = class DoubleClickToEdit {
 	}
 
 	handler(e) {
-		//Check if we're not double clicking
+    debugLog("[DCTE] Double click detected");
+    //Check if we're not double clickingnot double clicking
 		if (typeof (e?.target?.className) !== typeof ("") ||
 			ignore.some(nameOfClass => e?.target?.className?.indexOf?.(nameOfClass) > -1))
 			return;
 
 		//Target the message
-		const messageDiv = e.target.closest('li > [class^=message]');
+		const messageDiv =
+			e.target.closest('[id^="chat-messages-"]') ||
+			e.target.closest('[class*="messageListItem"]') ||
+			e.target.closest('li');
+
+		debugLog("[DCTE] messageDiv =", messageDiv);
 
 		//If it finds nothing, null it.
 		if (!messageDiv)
